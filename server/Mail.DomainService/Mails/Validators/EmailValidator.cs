@@ -13,21 +13,27 @@ namespace Mail.DomainService.Mails
                 .Must(commonEmailValidator.HaveAtleastOneToResipiant)
                 .WithMessage("There is no recipient")
                 .Must(commonEmailValidator.BeExistingToRecipientPersons)
-                .WithMessage("One or more of the provided To persons do not exist");
+                .WithMessage("One or more of the provided To persons do not exist")
+                .Must(commonEmailValidator.BeMailboxAddresses)
+                .WithMessage("One or more To recipients are not e-mail addresses");
 
             RuleFor(r => r.Bcc)
                 .Cascade(CascadeMode.Stop)
                 .Must(commonEmailValidator.BeExistingCcOrBccRecipientPersons)
                 .WithMessage("One or more of the provided Bcc persons do not exist")
                 .Must(commonEmailValidator.BeValidMailArrayParameters)
-                .WithMessage("Empty item found in Bcc");
+                .WithMessage("Empty item found in Bcc")
+                .Must(commonEmailValidator.BeMailboxAddresses)
+                .WithMessage("One or more Bcc recipients are not e-mail addresses");
 
             RuleFor(r => r.Cc)
                 .Cascade(CascadeMode.Stop)
                 .Must(commonEmailValidator.BeExistingCcOrBccRecipientPersons)
                 .WithMessage("One or more of the provided Cc persons do not exist")
                 .Must(commonEmailValidator.BeValidMailArrayParameters)
-                .WithMessage("Empty item found in Cc");
+                .WithMessage("Empty item found in Cc")
+                .Must(commonEmailValidator.BeMailboxAddresses)
+                .WithMessage("One or more Cc recipients are not e-mail addresses");
 
 
             RuleFor(r => r.Language).Cascade(CascadeMode.Stop)
@@ -60,7 +66,14 @@ namespace Mail.DomainService.Mails
 
             RuleFor(r => r.SubjectDataContext).Must(commonEmailValidator.BeValidSubjectDataContext).WithMessage("Subject datacontext is invalid");
 
-            RuleFor(r => r.ReplyTo).Must(commonEmailValidator.BeValidMailArrayParameters).WithMessage("Empty item found in ReplyTo");
+            // One rule with Cascade.Stop per list: MailService turns the errors into a dictionary by property name,
+            // so a second rule on the same list would make a duplicate key (and a 500) instead of a 400.
+            RuleFor(r => r.ReplyTo)
+                .Cascade(CascadeMode.Stop)
+                .Must(commonEmailValidator.BeValidMailArrayParameters)
+                .WithMessage("Empty item found in ReplyTo")
+                .Must(commonEmailValidator.BeMailboxAddresses)
+                .WithMessage("One or more ReplyTo addresses are not e-mail addresses");
 
             RuleFor(r => r.Attachments).Must(commonEmailValidator.BeValidMailArrayParameters).WithMessage("Empty item found in Attachments");
 

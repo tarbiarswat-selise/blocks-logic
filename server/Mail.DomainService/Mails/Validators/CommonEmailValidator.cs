@@ -145,6 +145,17 @@ namespace Mail.DomainService.Mails
             return true;
         }
 
+        /// <summary>
+        /// Whether every address can go on the message: <see cref="MailMessageComposer"/> parses each recipient and
+        /// reply-to with <see cref="MimeKit.MailboxAddress.Parse(string)"/>, which throws on a text that is no address
+        /// (for example "[private]"), and that used to escape the send as an HTTP 500. The same parser decides here, so
+        /// such a mail is refused with a 400 instead. A null list passes (it adds nothing to the message).
+        /// </summary>
+        public bool BeMailboxAddresses(IEnumerable<string>? addresses)
+        {
+            return addresses == null || addresses.All(address => !string.IsNullOrWhiteSpace(address) && MimeKit.MailboxAddress.TryParse(address, out _));
+        }
+
         public bool IsValidEmail(string email)
         {
             return emailValidatorRegularExpression.Match(email).Success;
